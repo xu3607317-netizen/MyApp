@@ -1,121 +1,6 @@
 import Foundation
 import WebKit
 
-/// 原生工具桥：本地仓库（文件读写）与代码运行，供网页里的「工作台」面板调用。
-final class ToolsBridge: NSObject, WKScriptMessageHandler {
-    weak var web: WKWebView?
-    var runner: WebRunner?
-
-    func attach(web: WKWebView) {
-        self.web = web
-        seedIfNeeded()
-    }
-
-    private func seedIfNeeded() {
-        let name = defaultRepoName
-        let repo = Repo(name: name)
-        if (try? repo.entries(in: ""))?.isEmpty ?? true {
-            try? repo.writeText("README.md", """
-# 默认仓库
-
-这个仓库存在 iPad 本地，网页里的「工作台 → 仓库」可以直接读写。
-
-- 点文件可以看内容、修改并保存
-- 「插入到输入框」能把内容放进对话框
-- 「运行」标签页可以跑 Python / JavaScript
-""")
-            try? repo.writeText("hello.py", """
-import platform
-print("hello from iPad")
-print(platform.python_version())
-""")
-        }
-    }
-
-    func userContentController(_ userContentController: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
-        guard let dict = message.body as? [String: Any],
-              let type = dict["type"] as? String,
-              let id = dict["id"] as? String else { return }
-
-        let repoName = dict["repo"] as? String ?? defaultRepoName
-        let path = dict["path"] as? String ?? ""
-
-        switch type {
-        case "repos.list":
-            emit(id, ["ok": true, "repos": RepoStore.list()])
-
-        case "repos.create":
-            let name = dict["name"] as? String ?? ""
-            do {
-                let clean = try RepoStore.create(name)
-                emit(id, ["ok": true, "name": clean, "repos": RepoStore.list()])
-            } catch {
-                emit(id, ["ok": false, "error": error.localizedDescription])
-            }
-
-        case "repos.tree":
-            do {
-                let items = try Repo(name: repoName).entries(in: path).map { entry -> [String: Any] in
-                    ["name": entry.name, "path": entry.path, "isDir": entry.isDir, "size": entry.size]
-                }
-                emit(id, ["ok": true, "items": items, "path": path, "repo": repoName])
-            } catch {
-                emit(id, ["ok": false, "error": error.localizedDescription])
-            }
-
-        case "repos.read":
-            do {
-                let text = try Repo(name: repoName).readText(path)
-                emit(id, ["ok": true, "text": text, "path": path])
-            } catch {
-                emit(id, ["ok": false, "error": error.localizedDescription])
-            }
-
-        case "repos.write":
-            let text = dict["text"] as? String ?? ""
-            do {
-                try Repo(name: repoName).writeText(path, text)
-                emit(id, ["ok": true])
-            } catch {
-                emit(id, ["ok": false, "error": error.localizedDescription])
-            }
-
-        case "repos.delete":
-            do {
-                try Repo(name: repoName).delete(path)
-                emit(id, ["ok": true])
-            } catch {
-                emit(id, ["ok": false, "error": error.localizedDescription])
-            }
-
-        case "run.code":
-            let lang = dict["lang"] as? String ?? "python"
-            let code = dict["code"] as? String ?? ""
-            guard let runner = runner else {
-                emit(id, ["ok": false, "error": "运行环境没有初始化"])
-                return
-            }
-            runner.run(lang: lang, code: code) { payload in
-                self.emit(id, payload)
-            }
-
-        default:
-            emit(id, ["ok": false, "error": "未知操作：\(type)"])
-        }
-    }
-
-    private func emit(_ id: String, _ payload: [String: Any]) {
-        var dict = payload
-        dict["id"] = id
-        let json = WebRunner.json(dict)
-        let js = "window.__aiCodeToolsCb && window.__aiCodeToolsCb(\(json));"
-        DispatchQueue.main.async { [weak self] in
-            self?.web?.evaluateJavaScript(js, completionHandler: nil)
-        }
-    }
-}
-
 /// 注入到网页里的「工作台」面板：悬浮按钮 + 仓库 / 运行两个标签页，视觉沿用 DeepSeek 那套。
 enum WorkbenchScript {
     static let source = #"""
@@ -153,7 +38,6 @@ enum WorkbenchScript {
     '.wb-out{margin-top:10px;border:1px solid #e6e7ee;border-radius:12px;padding:10px;background:#fbfbfd;font:12px/1.6 ui-monospace,Menlo,monospace;',
     'white-space:pre-wrap;word-break:break-word;min-height:70px;color:#1a1a1a}',
     '.wb-tip{font-size:12px;color:#9aa0aa;margin:8px 0 0}',
-    '.wb-gap{height:8px}',
     '@media (prefers-color-scheme:dark){#wbPanel{background:#1f1f22;border-color:#33333a;color:#e8e8ea}',
     '.wb-hd{border-color:#2c2c33}.wb-x{background:#2a2a31;color:#b6b8c0}.wb-tab{background:#26262c;color:#9aa0aa}',
     '.wb-tab.on{background:#2b3350;color:#9db1ff}.wb-sel{background:#26262c;border-color:#33333a;color:#e8e8ea}',
@@ -212,7 +96,7 @@ enum WorkbenchScript {
   }
 
   var state = { tab: 'repo', repo: '', path: '' };
-  var body = function () { return document.getElementById('wbBody'); };
+  function body() { return document.getElementById('wbBody'); }
 
   function toggle(open) {
     var want = open === undefined ? !panel.classList.contains('open') : open;
@@ -225,14 +109,17 @@ enum WorkbenchScript {
 
   fab.addEventListener('click', function () { toggle(); });
   panel.querySelector('.wb-x').addEventListener('click', function () { toggle(false); });
-  panel.querySelectorAll('.wb-tab').forEach(function (t) {
-    t.addEventListener('click', function () {
-      panel.querySelectorAll('.wb-tab').forEach(function (x) { x.classList.remove('on'); });
-      t.classList.add('on');
-      state.tab = t.getAttribute('data-t');
-      render();
-    });
-  });
+  var tabs = panel.querySelectorAll('.wb-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    (function (t) {
+      t.addEventListener('click', function () {
+        for (var j = 0; j < tabs.length; j++) { tabs[j].classList.remove('on'); }
+        t.classList.add('on');
+        state.tab = t.getAttribute('data-t');
+        render();
+      });
+    })(tabs[i]);
+  }
 
   function render() {
     if (state.tab === 'repo') { renderRepo(); } else { renderRun(); }
@@ -280,19 +167,22 @@ enum WorkbenchScript {
           '<span class="nm">' + esc(it.name) + '</span>' +
           '<span class="sz">' + (it.isDir ? '' : sizeText(it.size)) + '</span></div>';
       }).join('');
-      if (!html) { html = '<div class="wb-tip">空仓库，点「新建」建一个文件目录入口</div>'; }
+      if (!html) { html = '<div class="wb-tip">空仓库</div>'; }
       list.innerHTML = html;
-      list.querySelectorAll('.wb-item').forEach(function (el) {
-        el.addEventListener('click', function () {
-          if (el.getAttribute('data-up')) {
-            var parts = state.path.split('/').filter(Boolean);
-            parts.pop(); state.path = parts.join('/'); renderRepo(); return;
-          }
-          var p = el.getAttribute('data-p');
-          if (el.getAttribute('data-d') === '1') { state.path = p; renderRepo(); }
-          else { openFile(p); }
-        });
-      });
+      var nodes = list.querySelectorAll('.wb-item');
+      for (var k = 0; k < nodes.length; k++) {
+        (function (el) {
+          el.addEventListener('click', function () {
+            if (el.getAttribute('data-up')) {
+              var parts = state.path.split('/').filter(Boolean);
+              parts.pop(); state.path = parts.join('/'); renderRepo(); return;
+            }
+            var p = el.getAttribute('data-p');
+            if (el.getAttribute('data-d') === '1') { state.path = p; renderRepo(); }
+            else { openFile(p); }
+          });
+        })(nodes[k]);
+      }
     });
   }
 
@@ -324,7 +214,7 @@ enum WorkbenchScript {
         ta.dispatchEvent(new Event('input', { bubbles: true }));
         document.getElementById('wbMsg').textContent = '已插入输入框';
       } else {
-        document.getElementById('wbMsg').textContent = '没找到输入框，长按复制吧';
+        document.getElementById('wbMsg').textContent = '没找到输入框，手动复制一下吧';
       }
     });
   }
