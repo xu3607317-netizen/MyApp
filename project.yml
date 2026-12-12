@@ -26,7 +26,7 @@ targets:
       INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
       INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
 
-  # 网页壳版本：界面就是单文件网页 Web/index.html，原生只负责收流式数据和承载 WebView
+  # 网页壳版本：界面是单文件网页 Web/index.html，原生侧负责流式对话、本地仓库和代码运行
   AICodeWeb:
     type: application
     platform: iOS
@@ -34,6 +34,9 @@ targets:
     sources:
       - path: Sources/WebApp.swift
       - path: Sources/WebShell.swift
+      - path: Sources/WebRunner.swift
+      - path: Sources/Workbench.swift
+      - path: Sources/Repo.swift
       - path: Web
         buildPhase: resources
     settings:
@@ -47,5 +50,7 @@ targets:
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
+      INFOPLIST_KEY_UIFileSharingEnabled: YES
+      INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
       INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"

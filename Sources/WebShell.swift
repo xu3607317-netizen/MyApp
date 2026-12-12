@@ -3,12 +3,19 @@ import WebKit
 import UIKit
 
 /// 用一个 WKWebView 承载单文件网页，网页本身在 Web/index.html。
+/// 下面挂了一个 1×1 的隐藏 WebView 专管代码运行，另外注入「工作台」面板对接本地仓库。
 struct WebShell: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView {
+
+    func makeUIView(context: Context) -> UIView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         config.userContentController.add(context.coordinator, name: "aiCode")
+        config.userContentController.add(context.coordinator.tools, name: "aiCodeTools")
+        config.userContentController.addUserScript(
+            WKUserScript(source: WorkbenchScript.source,
+                         injectionTime: .atDocumentEnd,
+                         forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.scrollView.bounces = false
@@ -18,6 +25,34 @@ struct WebShell: UIViewRepresentable {
         web.backgroundColor = .white
 
         context.coordinator.attach(web: web)
+        context.coordinator.tools.attach(web: web)
+
+        let container = UIView()
+        container.backgroundColor = .white
+        web.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(web)
+        NSLayoutConstraint.activate([
+            web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            web.topAnchor.constraint(equalTo: container.topAnchor),
+            web.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+
+        // 隐藏的运行页：必须挂进视图树，否则 JS 会被节流
+        let runnerWeb = WKWebView(frame: .zero)
+        runnerWeb.alpha = 0.02
+        runnerWeb.isUserInteractionEnabled = false
+        runnerWeb.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(runnerWeb)
+        NSLayoutConstraint.activate([
+            runnerWeb.widthAnchor.constraint(equalToConstant: 1),
+            runnerWeb.heightAnchor.constraint(equalToConstant: 1),
+            runnerWeb.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            runnerWeb.topAnchor.constraint(equalTo: container.topAnchor),
+        ])
+        let runner = WebRunner(web: runnerWeb)
+        context.coordinator.runner = runner
+        context.coordinator.tools.runner = runner
 
         let url = Bundle.main.url(forResource: "index", withExtension: "html")
             ?? Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web")
@@ -35,10 +70,10 @@ struct WebShell: UIViewRepresentable {
             web.loadHTMLString(html, baseURL: nil)
         }
 
-        return web
+        return container
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {}
 
     func makeCoordinator() -> ChatBridge { ChatBridge() }
 }
@@ -47,6 +82,8 @@ struct WebShell: UIViewRepresentable {
 /// 这样 file:// 页面也能正常调 API，不受跨域限制。
 final class ChatBridge: NSObject, WKScriptMessageHandler, URLSessionDataDelegate {
     private weak var web: WKWebView?
+    let tools = ToolsBridge()
+    var runner: WebRunner?
 
     private var sessions: [Int: URLSession] = [:]
     private var requestIds: [Int: String] = [:]
