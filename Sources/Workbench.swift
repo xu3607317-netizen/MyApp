@@ -127,7 +127,7 @@ enum WorkbenchScript {
 
   function renderRepo() {
     body().innerHTML =
-      '<div class="wb-row"><select class="wb-sel" id="wbRepo"></select><button class="wb-btn ghost" id="wbNew">新建</button></div>' +
+      '<div class="wb-row" id="wbTop"><select class="wb-sel" id="wbRepo"></select><button class="wb-btn ghost" id="wbNew">新建</button></div>' +
       '<div class="wb-crumb" id="wbCrumb"></div>' +
       '<div id="wbList"></div>';
     call('repos.list', {}).then(function (r) {
@@ -141,12 +141,20 @@ enum WorkbenchScript {
         state.repo = sel.value; state.path = ''; renderRepo();
       });
       document.getElementById('wbNew').addEventListener('click', function () {
-        var name = prompt('新仓库名字');
-        if (!name) return;
-        call('repos.create', { name: name }).then(function (res) {
-          if (res && res.ok) { state.repo = res.name; state.path = ''; renderRepo(); }
-          else { alert((res && res.error) || '创建失败'); }
-        });
+        var top = document.getElementById('wbTop');
+        top.innerHTML = '<input class="wb-sel" id="wbNewName" placeholder="仓库名字"><button class="wb-btn" id="wbNewOk">创建</button>';
+        var input = document.getElementById('wbNewName');
+        input.focus();
+        function submit() {
+          var name = input.value.trim();
+          if (!name) { input.focus(); return; }
+          call('repos.create', { name: name }).then(function (res) {
+            if (res && res.ok) { state.repo = res.name; state.path = ''; }
+            renderRepo();
+          });
+        }
+        document.getElementById('wbNewOk').addEventListener('click', submit);
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { submit(); } });
       });
       loadTree();
     });

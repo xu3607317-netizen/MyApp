@@ -65,7 +65,6 @@ final class WebRunner {
 
     init(web: WKWebView) {
         self.web = web
-        super.init()
         web.loadHTMLString(WebRunnerHTML.html, baseURL: nil)
     }
 
@@ -78,7 +77,7 @@ final class WebRunner {
         guard !running, !queue.isEmpty else { return }
         running = true
         let job = queue.removeFirst()
-        ensureReady(12) { ok in
+        ensureReady(20) { ok in
             guard ok else {
                 self.running = false
                 job.2(WebRunner.json(["error": "运行环境还没准备好，稍后再试"]))
@@ -110,7 +109,7 @@ final class WebRunner {
             if (value as? Bool) == true {
                 then(true)
             } else if tries > 0 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     self.ensureReady(tries - 1, then: then)
                 }
             } else {
