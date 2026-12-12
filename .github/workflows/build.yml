@@ -17,11 +17,7 @@ jobs:
       - name: Ensure Web/index.html
         run: |
           set -o pipefail
-          mkdir -p Web
-          if [ -s Web/index.html ] && grep -q "</html>" Web/index.html; then
-            echo "Web/index.html already present ($(wc -c < Web/index.html) bytes)"
-            exit 0
-          fi
+          rm -rf Web && mkdir -p Web
           U1="https://aka.doubaocdn.com/s/ZmqMx1UWJ0"
           U2="https://aka.doubaocdn.com/s/61pxZWL7AS"
           fetch() {
@@ -45,6 +41,7 @@ jobs:
             exit 1
           fi
           echo "final size: $(wc -c < Web/index.html)"
+          md5 Web/index.html
 
       - name: Generate Xcode project
         run: |
