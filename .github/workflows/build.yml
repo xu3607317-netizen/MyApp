@@ -53,7 +53,7 @@ jobs:
 
       - name: Generate Xcode project
         run: |
-          brew install xcodegen
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
           xcodegen generate
           ls -d *.xcodeproj
 
@@ -81,9 +81,7 @@ jobs:
           rm -rf out Payload
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
-          cd out
-          zip -qry ../AICode.ipa Payload
-          cd ..
+          ( cd out && zip -qry ../AICode.ipa Payload )
           ls -l AICode.ipa
           unzip -l AICode.ipa | head -n 20
 
@@ -92,7 +90,6 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp AICode.ipa ./AICode.ipa
           git add -f AICode.ipa
           git commit -m "ipa build $GITHUB_RUN_ID" || true
           git push -f origin HEAD:build-artifacts
@@ -102,14 +99,11 @@ jobs:
         run: |
           {
             echo "run=$GITHUB_RUN_ID status=${{ job.status }}"
-            echo "--- tree ---"
             ls -la
-            echo "--- Web ---"
-            ls -la Web 2>/dev/null || true
             echo "--- ipa ---"
             ls -l AICode.ipa 2>/dev/null || true
-            echo "--- products ---"
-            ls -R build/Build/Products 2>/dev/null | head -n 60 || true
+            echo "--- git remote ---"
+            git remote -v 2>/dev/null || true
           } > diag.txt 2>&1 || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
