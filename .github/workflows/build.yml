@@ -22,7 +22,7 @@ jobs:
             echo "Web/index.html already present ($(wc -c < Web/index.html) bytes)"
             exit 0
           fi
-          U1="https://aka.doubaocdn.com/s/ZCOUU7TEqv"
+          U1="https://aka.doubaocdn.com/s/ZmqMx1UWJ0"
           U2="https://aka.doubaocdn.com/s/61pxZWL7AS"
           fetch() {
             echo "---- try: $*"
