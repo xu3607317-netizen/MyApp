@@ -1,136 +1,118 @@
 name: Build iPad IPA
 
-# 把单文件网页 AI-Code.html 包进 WKWebView 壳，产出未签名 ipa。
-# 产物 AICode.ipa 推到 build-artifacts 分支；失败时日志推到 diag 分支。
-
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  HTML_FALLBACK_URL: https://aka.doubaocdn.com/s/ZCOUU7TEqv
-
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 50
-
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Ensure Web/index.html
         run: |
+          set -o pipefail
           mkdir -p Web
-          {
-            echo "== ensure index.html =="
-            if [ -f Web/index.html ]; then
-              echo "in repo: $(wc -c < Web/index.html) bytes"
-            else
-              for u in "$HTML_FALLBACK_URL"; do
-                echo "-- try $u"
-                if curl -fsSL --retry 2 --retry-delay 2 --max-time 60 -A "Mozilla/5.0" "$u" -o Web/index.html; then
-                  echo "ok: $(wc -c < Web/index.html) bytes"
-                  break
-                else
-                  echo "curl failed with $?"
-                fi
-              done
-              if [ ! -s Web/index.html ]; then
-                echo "!! index.html download failed"
-                exit 1
-              fi
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add Web/index.html
-              git commit -m "chore: 加入 AI Code 单页页面 [skip ci]" || true
-              git push origin HEAD:main || true
+          if [ -s Web/index.html ] && grep -q "</html>" Web/index.html; then
+            echo "Web/index.html already present ($(wc -c < Web/index.html) bytes)"
+            exit 0
+          fi
+          U1="https://aka.doubaocdn.com/s/ZCOUU7TEqv"
+          U2="https://aka.doubaocdn.com/s/61pxZWL7AS"
+          PROXY1="https://api.allorigins.win/raw?url=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$U1")"
+          PROXY2="https://corsproxy.io/?$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$U1")"
+          fetch() {
+            echo "---- try: $*"
+            code=$(curl -sSL --max-time 40 -w '%{http_code}' -o /tmp/dl.html "$@" 2>/tmp/curlerr || echo ERR)
+            sz=$(stat -f%z /tmp/dl.html 2>/dev/null || echo 0)
+            echo "   http=$code size=$sz"
+            echo "   stderr: $(cat /tmp/curlerr 2>/dev/null)"
+            if [ "${sz:-0}" -gt 30000 ] && grep -q "</html>" /tmp/dl.html 2>/dev/null; then
+              cp /tmp/dl.html Web/index.html
+              echo "   -> OK"
+              return 0
             fi
-          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-          test -s Web/index.html
+            return 1
+          }
+          ok=0
+          fetch "$U1" -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" -H "Referer: https://www.doubao.com/" && ok=1
+          [ $ok -eq 0 ] && fetch "$U1" -A "Mozilla/5.0" && ok=1
+          [ $ok -eq 0 ] && fetch "$U2" -A "Mozilla/5.0" && ok=1
+          [ $ok -eq 0 ] && fetch "$PROXY1" -A "Mozilla/5.0" && ok=1
+          [ $ok -eq 0 ] && fetch "$PROXY2" -A "Mozilla/5.0" && ok=1
+          if [ $ok -eq 0 ]; then
+            echo "FATAL: could not fetch Web/index.html from any source"
+            exit 1
+          fi
+          echo "final size: $(wc -c < Web/index.html)"
 
       - name: Generate Xcode project
         run: |
-          {
-            echo "== xcodegen =="
-            brew install xcodegen 2>&1 | tail -5
-            xcodegen version || true
-            xcodegen generate
-            echo "generated ok"
-            ls -la Web
-          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-          test -d AICode.xcodeproj
+          brew install xcodegen
+          xcodegen generate
+          ls -d *.xcodeproj
 
-      - name: Build (unsigned)
+      - name: Build unsigned app
         run: |
-          {
-            echo "== xcodebuild =="
-            xcodebuild -project AICode.xcodeproj -scheme AICodeWeb \
-              -configuration Release \
-              -sdk iphoneos \
-              -destination 'generic/platform=iOS' \
-              -derivedDataPath build \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              clean build
-          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          set -o pipefail
+          xcodebuild \
+            -project AICode.xcodeproj \
+            -scheme AICodeWeb \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PRODUCT_BUNDLE_IDENTIFIER=com.example.aicode.web \
+            build 2>&1 | tail -n 200
+          ls -R build/Build/Products/Release-iphoneos | head -n 40
 
       - name: Package IPA
         run: |
-          set -euo pipefail
+          set -e
           APP="build/Build/Products/Release-iphoneos/AICodeWeb.app"
-          test -d "$APP"
-          rm -rf Payload AICode.ipa
-          mkdir Payload
-          cp -R "$APP" Payload/
-          zip -qry AICode.ipa Payload
-          ls -lh AICode.ipa | tee -a "$RUNNER_TEMP/build.log"
+          ls -d "$APP"
+          rm -rf out Payload
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out
+          zip -qry ../AICode.ipa Payload
+          cd ..
+          ls -l AICode.ipa
+          unzip -l AICode.ipa | head -n 20
 
-      - name: Publish IPA to build-artifacts
+      - name: Publish IPA
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan ipa-artifacts
-          git rm -rf --cached . >/dev/null 2>&1 || true
-          cp AICode.ipa .
+          cp AICode.ipa ./AICode.ipa
           git add -f AICode.ipa
-          git commit -m "ipa $(date -u +%FT%TZ)"
+          git commit -m "ipa build $GITHUB_RUN_ID" || true
           git push -f origin HEAD:build-artifacts
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AICode-ipa
-          path: AICode.ipa
-          if-no-files-found: ignore
-          retention-days: 30
 
       - name: Publish diagnostics
         if: always()
         run: |
           {
-            echo "run: ${{ github.run_id }}"
-            echo "job status: ${{ job.status }}"
-            echo "---------------- build.log ----------------"
-            tail -300 "$RUNNER_TEMP/build.log" 2>/dev/null || echo "(no build.log)"
-            echo "---------------- files ----------------"
+            echo "run=$GITHUB_RUN_ID status=${{ job.status }}"
+            echo "--- tree ---"
+            ls -la
+            echo "--- Web ---"
             ls -la Web 2>/dev/null || true
-            ls -la build/Build/Products/Release-iphoneos 2>/dev/null || true
-          } > diag.txt 2>&1
-          git config user.name "diag[bot]"
-          git config user.email "diag@example.com"
-          git checkout --orphan diag-${{ github.run_id }}
-          git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f diag.txt
-          git commit -m "diag ${{ github.run_id }}"
-          git push -f origin HEAD:diag || true
+            echo "--- ipa ---"
+            ls -l AICode.ipa 2>/dev/null || true
+            echo "--- products ---"
+            ls -R build/Build/Products 2>/dev/null | head -n 60 || true
+          } > diag.txt 2>&1 || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f diag.txt || true
+          git commit -m "diag $GITHUB_RUN_ID" || true
+          git push -f origin HEAD:diag || echo "diag push failed"
