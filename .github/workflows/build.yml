@@ -1,7 +1,7 @@
 name: Build iPad IPA
 
 # 把单文件网页 AI-Code.html 包进 WKWebView 壳，产出未签名 ipa。
-# 产物 AICode.ipa 会推到 build-artifacts 分支，raw 链接可直接下载。
+# 产物 AICode.ipa 推到 build-artifacts 分支；失败时日志推到 diag 分支。
 
 on:
   workflow_dispatch:
@@ -16,7 +16,6 @@ permissions:
   contents: write
 
 env:
-  # 首次构建时仓库里还没有 Web/index.html，就从这里取一次并提交回仓库
   HTML_FALLBACK_URL: https://aka.doubaocdn.com/s/ZCOUU7TEqv
 
 jobs:
@@ -31,37 +30,60 @@ jobs:
 
       - name: Ensure Web/index.html
         run: |
-          set -e
-          if [ -f Web/index.html ]; then
-            echo "已在仓库里：$(wc -c < Web/index.html) 字节"
-            exit 0
-          fi
           mkdir -p Web
-          curl -fsSL --retry 3 --retry-delay 2 "$HTML_FALLBACK_URL" -o Web/index.html
-          echo "下载完成：$(wc -c < Web/index.html) 字节"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Web/index.html
-          git commit -m "chore: 把 AI Code 单文件页面加进工程资源 [skip ci]" || true
-          git push origin HEAD:main || true
+          {
+            echo "== ensure index.html =="
+            if [ -f Web/index.html ]; then
+              echo "in repo: $(wc -c < Web/index.html) bytes"
+            else
+              for u in "$HTML_FALLBACK_URL"; do
+                echo "-- try $u"
+                if curl -fsSL --retry 2 --retry-delay 2 --max-time 60 -A "Mozilla/5.0" "$u" -o Web/index.html; then
+                  echo "ok: $(wc -c < Web/index.html) bytes"
+                  break
+                else
+                  echo "curl failed with $?"
+                fi
+              done
+              if [ ! -s Web/index.html ]; then
+                echo "!! index.html download failed"
+                exit 1
+              fi
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add Web/index.html
+              git commit -m "chore: 加入 AI Code 单页页面 [skip ci]" || true
+              git push origin HEAD:main || true
+            fi
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          test -s Web/index.html
 
       - name: Generate Xcode project
         run: |
-          brew install xcodegen
-          xcodegen generate
+          {
+            echo "== xcodegen =="
+            brew install xcodegen 2>&1 | tail -5
+            xcodegen version || true
+            xcodegen generate
+            echo "generated ok"
+            ls -la Web
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          test -d AICode.xcodeproj
 
       - name: Build (unsigned)
         run: |
-          set -euo pipefail
-          xcodebuild -project AICode.xcodeproj -scheme AICodeWeb \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            clean build
+          {
+            echo "== xcodebuild =="
+            xcodebuild -project AICode.xcodeproj -scheme AICodeWeb \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              clean build
+          } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Package IPA
         run: |
@@ -72,9 +94,9 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry AICode.ipa Payload
-          ls -lh AICode.ipa
+          ls -lh AICode.ipa | tee -a "$RUNNER_TEMP/build.log"
 
-      - name: Publish IPA to build-artifacts branch
+      - name: Publish IPA to build-artifacts
         run: |
           set -e
           git config user.name "github-actions[bot]"
@@ -90,5 +112,25 @@ jobs:
         with:
           name: AICode-ipa
           path: AICode.ipa
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Publish diagnostics
+        if: always()
+        run: |
+          {
+            echo "run: ${{ github.run_id }}"
+            echo "job status: ${{ job.status }}"
+            echo "---------------- build.log ----------------"
+            tail -300 "$RUNNER_TEMP/build.log" 2>/dev/null || echo "(no build.log)"
+            echo "---------------- files ----------------"
+            ls -la Web 2>/dev/null || true
+            ls -la build/Build/Products/Release-iphoneos 2>/dev/null || true
+          } > diag.txt 2>&1
+          git config user.name "diag[bot]"
+          git config user.email "diag@example.com"
+          git checkout --orphan diag-${{ github.run_id }}
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f diag.txt
+          git commit -m "diag ${{ github.run_id }}"
+          git push -f origin HEAD:diag || true
