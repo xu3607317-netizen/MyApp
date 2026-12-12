@@ -24,14 +24,11 @@ jobs:
           fi
           U1="https://aka.doubaocdn.com/s/ZCOUU7TEqv"
           U2="https://aka.doubaocdn.com/s/61pxZWL7AS"
-          PROXY1="https://api.allorigins.win/raw?url=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$U1")"
-          PROXY2="https://corsproxy.io/?$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$U1")"
           fetch() {
             echo "---- try: $*"
             code=$(curl -sSL --max-time 40 -w '%{http_code}' -o /tmp/dl.html "$@" 2>/tmp/curlerr || echo ERR)
             sz=$(stat -f%z /tmp/dl.html 2>/dev/null || echo 0)
-            echo "   http=$code size=$sz"
-            echo "   stderr: $(cat /tmp/curlerr 2>/dev/null)"
+            echo "   http=$code size=$sz stderr=$(cat /tmp/curlerr 2>/dev/null)"
             if [ "${sz:-0}" -gt 30000 ] && grep -q "</html>" /tmp/dl.html 2>/dev/null; then
               cp /tmp/dl.html Web/index.html
               echo "   -> OK"
@@ -43,10 +40,8 @@ jobs:
           fetch "$U1" -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" -H "Referer: https://www.doubao.com/" && ok=1
           [ $ok -eq 0 ] && fetch "$U1" -A "Mozilla/5.0" && ok=1
           [ $ok -eq 0 ] && fetch "$U2" -A "Mozilla/5.0" && ok=1
-          [ $ok -eq 0 ] && fetch "$PROXY1" -A "Mozilla/5.0" && ok=1
-          [ $ok -eq 0 ] && fetch "$PROXY2" -A "Mozilla/5.0" && ok=1
           if [ $ok -eq 0 ]; then
-            echo "FATAL: could not fetch Web/index.html from any source"
+            echo "FATAL: could not fetch Web/index.html"
             exit 1
           fi
           echo "final size: $(wc -c < Web/index.html)"
@@ -70,10 +65,10 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             PRODUCT_BUNDLE_IDENTIFIER=com.example.aicode.web \
-            build 2>&1 | tail -n 200
-          ls -R build/Build/Products/Release-iphoneos | head -n 40
+            build 2>&1 | tee build.log | tail -n 150
 
       - name: Package IPA
+        if: success()
         run: |
           set -e
           APP="build/Build/Products/Release-iphoneos/AICodeWeb.app"
@@ -83,9 +78,9 @@ jobs:
           cp -R "$APP" out/Payload/
           ( cd out && zip -qry ../AICode.ipa Payload )
           ls -l AICode.ipa
-          unzip -l AICode.ipa | head -n 20
 
       - name: Publish IPA
+        if: success()
         run: |
           set -e
           git config user.name "github-actions[bot]"
@@ -99,11 +94,10 @@ jobs:
         run: |
           {
             echo "run=$GITHUB_RUN_ID status=${{ job.status }}"
-            ls -la
-            echo "--- ipa ---"
-            ls -l AICode.ipa 2>/dev/null || true
-            echo "--- git remote ---"
-            git remote -v 2>/dev/null || true
+            echo "--- build errors ---"
+            grep -E "error:|warning: .*deprecat|Undefined symbol|clang: error|BUILD FAILED" build.log 2>/dev/null | head -n 40 || echo "(no error lines)"
+            echo "--- build log tail ---"
+            tail -n 60 build.log 2>/dev/null || echo "(no log)"
           } > diag.txt 2>&1 || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

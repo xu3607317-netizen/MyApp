@@ -36,6 +36,7 @@ targets:
       - path: Sources/WebShell.swift
       - path: Sources/WebRunner.swift
       - path: Sources/Workbench.swift
+      - path: Sources/ToolsBridge.swift
       - path: Sources/Repo.swift
       - path: Web
         buildPhase: resources
