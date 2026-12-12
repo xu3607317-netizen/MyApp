@@ -1,85 +1,49 @@
-name: Build IPA
+name: Build iPad IPA
+
+# 把单文件网页 AI-Code.html 包进 WKWebView 壳，产出未签名 ipa。
+# 产物 AICode.ipa 会推到 build-artifacts 分支，raw 链接可直接下载。
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
 
-# 同一分支重复触发时，取消旧的构建
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 env:
-  PYODIDE_VERSION: "0.27.8"
-  # 需要打进 App 的 Python 包（依赖会自动解析）
-  PYODIDE_PACKAGES: "numpy pandas matplotlib pillow sympy pyyaml"
+  # 首次构建时仓库里还没有 Web/index.html，就从这里取一次并提交回仓库
+  HTML_FALLBACK_URL: https://aka.doubaocdn.com/s/ZCOUU7TEqv
 
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 50
 
     steps:
       - uses: actions/checkout@v4
-
-      # 缓存 Pyodide，第二次起不再重复下载
-      - name: Cache Pyodide
-        id: pyodide-cache
-        uses: actions/cache@v4
         with:
-          path: Pyodide
-          key: pyodide-${{ env.PYODIDE_VERSION }}-${{ env.PYODIDE_PACKAGES }}-v1
+          fetch-depth: 0
 
-      # 下载 Pyodide（浏览器里的 Python）和常用包，打进 App，运行时完全离线
-      - name: Download Pyodide
-        if: steps.pyodide-cache.outputs.cache-hit != 'true'
+      - name: Ensure Web/index.html
         run: |
-          set -euo pipefail
-          V="$PYODIDE_VERSION"
-          mkdir -p Pyodide _pyo
-          (cd _pyo && npm pack "pyodide@$V" > /dev/null && tar xzf "pyodide-$V.tgz")
-          for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip; do
-            cp "_pyo/package/$f" Pyodide/
-          done
-          python3 - <<'PY'
-          import json, os, time, urllib.request
-
-          V = os.environ["PYODIDE_VERSION"]
-          WANT = os.environ["PYODIDE_PACKAGES"].split()
-
-          lock = json.load(open("_pyo/package/pyodide-lock.json"))
-          pk = lock["packages"]
-
-          # 递归收集依赖
-          keep, stack = {}, list(WANT)
-          while stack:
-              n = stack.pop()
-              if n in keep:
-                  continue
-              keep[n] = pk[n]
-              stack += pk[n].get("depends", [])
-
-          for n, p in keep.items():
-              url = "https://cdn.jsdelivr.net/pyodide/v%s/full/%s" % (V, p["file_name"])
-              dst = os.path.join("Pyodide", p["file_name"])
-              for attempt in range(4):
-                  try:
-                      urllib.request.urlretrieve(url, dst)
-                      break
-                  except Exception:
-                      if attempt == 3:
-                          raise
-                      time.sleep(2)
-
-          lock["packages"] = keep
-          json.dump(lock, open("Pyodide/pyodide-lock.json", "w"))
-          print("bundled:", sorted(keep))
-          PY
-          rm -rf _pyo
-
-      - name: Show Pyodide size
-        run: du -sh Pyodide && ls Pyodide | head -50
+          set -e
+          if [ -f Web/index.html ]; then
+            echo "已在仓库里：$(wc -c < Web/index.html) 字节"
+            exit 0
+          fi
+          mkdir -p Web
+          curl -fsSL --retry 3 --retry-delay 2 "$HTML_FALLBACK_URL" -o Web/index.html
+          echo "下载完成：$(wc -c < Web/index.html) 字节"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Web/index.html
+          git commit -m "chore: 把 AI Code 单文件页面加进工程资源 [skip ci]" || true
+          git push origin HEAD:main || true
 
       - name: Generate Xcode project
         run: |
@@ -89,7 +53,7 @@ jobs:
       - name: Build (unsigned)
         run: |
           set -euo pipefail
-          xcodebuild -project AICode.xcodeproj -scheme AICode \
+          xcodebuild -project AICode.xcodeproj -scheme AICodeWeb \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -102,7 +66,7 @@ jobs:
       - name: Package IPA
         run: |
           set -euo pipefail
-          APP="build/Build/Products/Release-iphoneos/AICode.app"
+          APP="build/Build/Products/Release-iphoneos/AICodeWeb.app"
           test -d "$APP"
           rm -rf Payload AICode.ipa
           mkdir Payload
@@ -110,8 +74,19 @@ jobs:
           zip -qry AICode.ipa Payload
           ls -lh AICode.ipa
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - name: Publish IPA to build-artifacts branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ipa-artifacts
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          cp AICode.ipa .
+          git add -f AICode.ipa
+          git commit -m "ipa $(date -u +%FT%TZ)"
+          git push -f origin HEAD:build-artifacts
+
+      - uses: actions/upload-artifact@v4
         with:
           name: AICode-ipa
           path: AICode.ipa
