@@ -1,28 +1,119 @@
 name: Build IPA
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
 
+# 同一分支重复触发时，取消旧的构建
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYODIDE_VERSION: "0.27.8"
+  # 需要打进 App 的 Python 包（依赖会自动解析）
+  PYODIDE_PACKAGES: "numpy pandas matplotlib pillow sympy pyyaml"
+
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 60
+
     steps:
       - uses: actions/checkout@v4
-      - name: Generate project
-        run: brew install xcodegen && xcodegen generate
+
+      # 缓存 Pyodide，第二次起不再重复下载
+      - name: Cache Pyodide
+        id: pyodide-cache
+        uses: actions/cache@v4
+        with:
+          path: Pyodide
+          key: pyodide-${{ env.PYODIDE_VERSION }}-${{ env.PYODIDE_PACKAGES }}-v1
+
+      # 下载 Pyodide（浏览器里的 Python）和常用包，打进 App，运行时完全离线
+      - name: Download Pyodide
+        if: steps.pyodide-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          V="$PYODIDE_VERSION"
+          mkdir -p Pyodide _pyo
+          (cd _pyo && npm pack "pyodide@$V" > /dev/null && tar xzf "pyodide-$V.tgz")
+          for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip; do
+            cp "_pyo/package/$f" Pyodide/
+          done
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+
+          V = os.environ["PYODIDE_VERSION"]
+          WANT = os.environ["PYODIDE_PACKAGES"].split()
+
+          lock = json.load(open("_pyo/package/pyodide-lock.json"))
+          pk = lock["packages"]
+
+          # 递归收集依赖
+          keep, stack = {}, list(WANT)
+          while stack:
+              n = stack.pop()
+              if n in keep:
+                  continue
+              keep[n] = pk[n]
+              stack += pk[n].get("depends", [])
+
+          for n, p in keep.items():
+              url = "https://cdn.jsdelivr.net/pyodide/v%s/full/%s" % (V, p["file_name"])
+              dst = os.path.join("Pyodide", p["file_name"])
+              for attempt in range(4):
+                  try:
+                      urllib.request.urlretrieve(url, dst)
+                      break
+                  except Exception:
+                      if attempt == 3:
+                          raise
+                      time.sleep(2)
+
+          lock["packages"] = keep
+          json.dump(lock, open("Pyodide/pyodide-lock.json", "w"))
+          print("bundled:", sorted(keep))
+          PY
+          rm -rf _pyo
+
+      - name: Show Pyodide size
+        run: du -sh Pyodide && ls Pyodide | head -50
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
       - name: Build (unsigned)
         run: |
+          set -euo pipefail
           xcodebuild -project AICode.xcodeproj -scheme AICode \
-            -configuration Release -sdk iphoneos \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
       - name: Package IPA
         run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/AICode.app"
+          test -d "$APP"
+          rm -rf Payload AICode.ipa
           mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/AICode.app Payload/
-          zip -r AICode.ipa Payload
-      - uses: actions/upload-artifact@v4
+          cp -R "$APP" Payload/
+          zip -qry AICode.ipa Payload
+          ls -lh AICode.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
           name: AICode-ipa
           path: AICode.ipa
+          if-no-files-found: error
+          retention-days: 30
