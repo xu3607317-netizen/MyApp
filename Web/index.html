@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="AI Code">
 <meta name="theme-color" content="#ffffff">
 <title>AI Code</title>
-<!-- ds-ui-v1 · DeepSeek 风格界面（对话流式 + 仓库工具 + 深色模式） -->
+<!-- ds-ui-v2 · DeepSeek 风格界面（统一浅色遮罩 + iPad 常驻侧栏） -->
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='44' fill='%233964FE'/%3E%3Ctext x='90' y='120' font-size='74' font-family='-apple-system,sans-serif' font-weight='700' fill='white' text-anchor='middle'%3EAI%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -51,7 +51,7 @@ input,textarea,select{font:inherit;color:inherit}
 #sidebar{
   width:264px;flex:0 0 264px;background:var(--side);border-right:1px solid var(--line);
   display:flex;flex-direction:column;padding:14px 12px 12px;gap:14px;
-  transition:transform .24s cubic-bezier(.22,.61,.36,1);z-index:30;
+  transition:transform .24s cubic-bezier(.22,.61,.36,1);z-index:45;
 }
 #sidebar.hide{display:none}
 .brand{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 0}
@@ -270,7 +270,7 @@ input,textarea,select{font:inherit;color:inherit}
 .rp-out.show{display:block}
 
 /* ==================== 设置 ==================== */
-#scrim{position:fixed;inset:0;background:rgba(19,26,45,.32);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .22s;z-index:40}
+#scrim{position:fixed;inset:0;background:rgba(17,24,39,.20);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #scrim.show{opacity:1;pointer-events:auto}
 #settings{
   position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-48%) scale(.985);
@@ -329,10 +329,12 @@ input,textarea,select{font:inherit;color:inherit}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ==================== 响应式 ==================== */
-@media (max-width:900px){
+@media (max-width:720px){
   #sidebar{position:fixed;inset:0 auto 0 0;width:280px;flex-basis:280px;transform:translateX(-102%);box-shadow:0 0 50px rgba(15,23,42,.14)}
   #sidebar.open{transform:translateX(0)}
   #sidebar.hide{display:flex}
+}
+@media (max-width:900px){
   .topbar .title{max-width:46%}
   #messages{padding:6px 16px 22px}
   .empty-state h2{font-size:25px}
@@ -635,6 +637,7 @@ var defaults = {
   tools: true
 };
 
+var repoDockedBefore = null;
 var state = {
   settings: Object.assign({}, defaults),
   conversations: [],
@@ -1482,10 +1485,18 @@ function bind(){
   $("#modelChip").addEventListener("click",function(){ openSettings("general"); });
 
   // 仓库面板
-  function openRepo(){ closeSidebar(); $("#scrim").classList.remove("show","side"); $("#repoPanel").classList.add("open"); loadRepos(); }
+  function openRepo(){
+  var sb=$("#sidebar");
+  if(window.innerWidth>720 && !sb.classList.contains("hide")){
+    repoDockedBefore = true; sb.classList.add("hide");
+  }
+  closeSidebar();
+  $("#scrim").classList.add("show"); $("#scrim").classList.remove("side");
+  $("#repoPanel").classList.add("open"); loadRepos();
+}
   $("#repoBtn").addEventListener("click",openRepo);
   $("#repoSideBtn").addEventListener("click",openRepo);
-  $("#closeRepoBtn").addEventListener("click",function(){ $("#repoPanel").classList.remove("open"); });
+  $("#closeRepoBtn").addEventListener("click",closeRepo);
   $("#repoSelect").addEventListener("change",function(){
     var v=this.value; if(!v) return;
     nativeOp("switch",{name:v}).then(function(){ state.repo.name=v; state.repo.path=""; loadTree(); }).catch(function(e){ toast(e.message); });
@@ -1508,13 +1519,14 @@ function bind(){
     closeSettings();
   });
   $("#scrim").addEventListener("click",function(){
-    if($("#settings").classList.contains("show")){ readSettings(); closeSettings(); }
+    if($("#settings").classList.contains("show")){ readSettings(); closeSettings(); return; }
+    if($("#repoPanel").classList.contains("open")){ closeRepo(); return; }
     closeSidebar();
   });
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape"){
       if($("#settings").classList.contains("show")){ readSettings(); closeSettings(); }
-      else if($("#repoPanel").classList.contains("open")){ $("#repoPanel").classList.remove("open"); }
+      else if($("#repoPanel").classList.contains("open")){ closeRepo(); }
       else closeSidebar();
     }
   });
@@ -1572,12 +1584,23 @@ function bind(){
 }
 
 function openSidebar(){
-  $("#sidebar").classList.add("open"); $("#scrim").classList.add("show","side");
+  $("#sidebar").classList.remove("hide");
+  if(window.innerWidth<=720){
+    $("#sidebar").classList.add("open");
+    if(!$("#repoPanel").classList.contains("open")) $("#scrim").classList.add("show","side");
+  }
 }
 function closeSidebar(){
   $("#sidebar").classList.remove("open");
-  if(!$("#settings").classList.contains("show")) $("#scrim").classList.remove("show");
   $("#scrim").classList.remove("side");
+  if(!$("#settings").classList.contains("show") && !$("#repoPanel").classList.contains("open")){
+    $("#scrim").classList.remove("show");
+  }
+}
+function closeRepo(){
+  $("#repoPanel").classList.remove("open");
+  if(!$("#settings").classList.contains("show")) $("#scrim").classList.remove("show");
+  if(repoDockedBefore){ $("#sidebar").classList.remove("hide"); repoDockedBefore = null; }
 }
 
 /* ================= 启动 ================= */
