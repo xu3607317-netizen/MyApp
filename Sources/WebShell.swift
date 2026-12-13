@@ -346,6 +346,47 @@ final class ChatBridge: NSObject, WKScriptMessageHandler, URLSessionDataDelegate
                 }
                 return
 
+            case "http":
+                // 自定义插件的真实网络请求：网页是 file:// 页面，fetch 会被 CORS 挡，统一走这里。
+                let urlString = try needStr(p, "url")
+                guard let url = URL(string: urlString) else { throw RepoError("URL 不合法：\(urlString)") }
+                var req = URLRequest(url: url)
+                req.httpMethod = ((p["method"] as? String) ?? "GET").uppercased()
+                let timeout = Double(intOpt(p, "timeout") ?? 20)
+                req.timeoutInterval = min(90, max(3, timeout))
+                if let headers = p["headers"] as? [String: Any] {
+                    for (k, v) in headers {
+                        let value = (v as? String) ?? String(describing: v)
+                        if !k.isEmpty && !value.isEmpty { req.setValue(value, forHTTPHeaderField: k) }
+                    }
+                }
+                if let body = p["body"] as? String, !body.isEmpty {
+                    req.httpBody = body.data(using: .utf8)
+                    if req.value(forHTTPHeaderField: "Content-Type") == nil {
+                        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    }
+                }
+                URLSession.shared.dataTask(with: req) { [weak self] data, response, error in
+                    guard let self = self else { return }
+                    if let error = error {
+                        self.reply(id: id, action: action, ok: false, result: nil,
+                                   error: "请求失败：\(error.localizedDescription)")
+                        return
+                    }
+                    let http = response as? HTTPURLResponse
+                    var text = ""
+                    if let data = data { text = String(data: data, encoding: .utf8) ?? "" }
+                    var res: [String: Any] = ["status": http?.statusCode ?? 0,
+                                              "body": String(text.prefix(200000))]
+                    if let fields = http?.allHeaderFields as? [String: Any] {
+                        var m: [String: String] = [:]
+                        for (k, v) in fields { m["\(k)"] = "\(v)" }
+                        res["headers"] = m
+                    }
+                    self.reply(id: id, action: action, ok: true, result: res, error: nil)
+                }.resume()
+                return
+
             default:
                 throw RepoError("未知操作：\(action)")
             }
