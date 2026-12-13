@@ -9,7 +9,8 @@ permissions:
   contents: write
 
 env:
-  WEB_SRC_URL: "https://aka.doubaocdn.com/s/ANwyH5tsMq"
+  WEB_SRC_URL: "https://aka.doubaocdn.com/s/oGR3FY0IhG"
+  WEB_UI_TAG: "ds-ui-v2"
 
 jobs:
   build:
@@ -17,13 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 只在仓库里的页面还是旧版时，把新版界面拉下来并写回主分支；
+      # 只当仓库里的页面版本落后时，才把新版界面拉下来并写回主分支；
       # 之后的构建都直接用仓库内的 Web/index.html，不再依赖外链。
       - name: Bootstrap Web/index.html
         run: |
           set -e
-          if grep -q "ds-ui-v1" Web/index.html; then
-            echo "Web/index.html already on ds-ui-v1"
+          if grep -q "$WEB_UI_TAG" Web/index.html; then
+            echo "Web/index.html already on $WEB_UI_TAG"
             exit 0
           fi
           echo "fetching new UI -> $WEB_SRC_URL"
@@ -34,7 +35,7 @@ jobs:
               -H "Referer: https://www.doubao.com/" "$WEB_SRC_URL" || echo ERR)
             sz=$(stat -f%z /tmp/index.html 2>/dev/null || echo 0)
             echo "try $i http=$code size=$sz"
-            if [ "$sz" -gt 30000 ] && grep -q "ds-ui-v1" /tmp/index.html && grep -q "</html>" /tmp/index.html; then
+            if [ "$sz" -gt 30000 ] && grep -q "$WEB_UI_TAG" /tmp/index.html && grep -q "</html>" /tmp/index.html; then
               ok=1
               break
             fi
@@ -49,7 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Web/index.html
-          git commit -m "chore(web): 同步 DeepSeek 风格新界面（ds-ui-v1）" || true
+          git commit -m "chore(web): 同步 $WEB_UI_TAG 界面（浅色遮罩 / iPad 常驻侧栏）" || true
           git push origin HEAD:main || echo "push failed (non-fatal)"
 
       - name: Verify Web/index.html
@@ -64,6 +65,7 @@ jobs:
           fi
           grep -q "AI Code" Web/index.html
           grep -q "messageHandlers" Web/index.html
+          grep -q "$WEB_UI_TAG" Web/index.html
           md5 Web/index.html
 
       - name: Generate Xcode project
