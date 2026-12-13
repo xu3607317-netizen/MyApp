@@ -1,0 +1,63 @@
+run=49093739934 status=success
+--- build errors ---
+--- build log tail ---
+Copy /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.swiftmodule /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftmodule (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftmodule /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.swiftmodule
+
+Copy /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.swiftdoc /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftdoc (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftdoc /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.swiftdoc
+
+SwiftMergeGeneratedHeaders /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/DerivedSources/AICodeWeb-Swift.h /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb-Swift.h (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb-Swift.h -o /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/DerivedSources/AICodeWeb-Swift.h
+
+Copy /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.abi.json /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.abi.json (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.abi.json /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/arm64-apple-ios.abi.json
+
+Copy /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftsourceinfo (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftsourceinfo /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo
+
+Ld /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb normal (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios16.0 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -Os -L/Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -L/Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos -F/Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -F/Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos -filelist /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb_lto.o -Xlinker -dependency_info -Xlinker /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.swiftmodule @/Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb-linker-args.resp -o /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb
+
+ExtractAppIntentsMetadata (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.6uWXGV/Metal.xctoolchain --module-name AICodeWeb --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 16.0 --bundle-identifier com.example.aicode.web --output /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app --target-triple arm64-apple-ios16.0 --binary-file /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb --dependency-file /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb_dependency_info.dat --stringsdata-file /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.SwiftFileList --metadata-file-list /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/AICodeWeb.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/AICodeWeb.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/Objects-normal/arm64/AICodeWeb.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-13 09:39:13.657 appintentsmetadataprocessor[2113:9941] Starting appintentsmetadataprocessor export
+2026-12-13 09:39:13.676 appintentsmetadataprocessor[2113:9941] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb --scan-folder /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Frameworks --scan-folder /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/PlugIns --scan-folder /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/SystemExtensions --scan-folder /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Extensions --platform iphoneos --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.6uWXGV/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+GenerateDSYMFile /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app.dSYM /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/AICodeWeb -o /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app.dSYM
+
+AppIntentsSSUTraining (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Info.plist --temp-dir-path /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/ssu --bundle-id com.example.aicode.web --product-path /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app --extracted-metadata-path /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Metadata.appintents --metadata-file-list /Users/runner/work/MyApp/MyApp/build/Build/Intermediates.noindex/AICode.build/Release-iphoneos/AICodeWeb.build/AICodeWeb.DependencyMetadataFileList --source-file /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app/Info.plist --archive-ssu-assets
+2026-12-13 09:39:13.737 appintentsnltrainingprocessor[2115:9948] Parsing options for appintentsnltrainingprocessor
+2026-12-13 09:39:13.739 appintentsnltrainingprocessor[2115:9948] Starting AppIntents SSU YAML Generation
+2026-12-13 09:39:13.745 appintentsnltrainingprocessor[2115:9948] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-RegisterExecutionPolicyException /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app
+
+Validate /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    builtin-validationUtility /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app (in target 'AICodeWeb' from project 'AICode')
+    cd /Users/runner/work/MyApp/MyApp
+    /usr/bin/touch -c /Users/runner/work/MyApp/MyApp/build/Build/Products/Release-iphoneos/AICodeWeb.app
+
+** BUILD SUCCEEDED **
+
