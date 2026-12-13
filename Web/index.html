@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="AI Code">
 <meta name="theme-color" content="#ffffff">
 <title>AI Code</title>
-<!-- ds-ui-v2 · DeepSeek 风格界面（统一浅色遮罩 + iPad 常驻侧栏） -->
+<!-- ds-ui-v4 · DeepSeek 风格界面（可换 AI 头像 + 自定义 HTTP 插件） -->
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='44' fill='%233964FE'/%3E%3Ctext x='90' y='120' font-size='74' font-family='-apple-system,sans-serif' font-weight='700' fill='white' text-anchor='middle'%3EAI%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -144,6 +144,8 @@ input,textarea,select{font:inherit;color:inherit}
   background:linear-gradient(145deg,#5b83ff,#2f57e6);box-shadow:0 3px 10px rgba(57,100,254,.28);
 }
 .msg.assistant .avatar svg{display:block}
+.msg.assistant .avatar{overflow:hidden}
+.msg.assistant .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .msg .body{min-width:0;flex:1}
 .msg.assistant .md{white-space:normal}
 
@@ -327,6 +329,45 @@ input,textarea,select{font:inherit;color:inherit}
   opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:82vw;text-align:center;
 }
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ==================== 头像 ==================== */
+.av-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.av-opt{
+  width:46px;height:46px;border-radius:50%;border:2px solid transparent;padding:0;overflow:hidden;
+  background:linear-gradient(145deg,#5b83ff,#2f57e6);display:grid;place-items:center;flex:0 0 auto;
+}
+.av-opt img{width:100%;height:100%;object-fit:cover;display:block}
+.av-opt.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(57,100,254,.14)}
+.av-opt .av-txt{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.3px}
+.av-upload{
+  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;
+  border:1px dashed var(--line-2);background:#fff;font-size:13.5px;color:var(--text-2);
+}
+.av-upload:hover{border-color:var(--blue-line);color:var(--blue)}
+
+/* ==================== 插件 ==================== */
+.plugin-row{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.plugin-row:last-child{border-bottom:0}
+.plugin-row .p-txt{flex:1;min-width:0}
+.plugin-row .p-name{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.plugin-row .p-tag{font-size:11px;color:var(--muted);background:#f2f5fa;border-radius:6px;padding:2px 6px;font-weight:400}
+.plugin-row .p-meta{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.55;word-break:break-all}
+.plugin-row .p-acts{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.plugin-row.off .p-name{color:var(--muted)}
+.p-icon-btn{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--faint)}
+.p-icon-btn:hover{background:var(--hover);color:var(--text-2)}
+.plugin-empty{padding:18px 0;font-size:13px;color:var(--muted);line-height:1.7}
+.pf{display:none;margin-top:8px;padding:14px;border:1px solid var(--line-2);border-radius:16px;background:#fafbfe}
+.pf.show{display:block}
+.pf .f2{display:flex;gap:10px}
+.pf .f2 > div{flex:1;min-width:0}
+.pf .lbl{font-size:12.5px;color:var(--muted);margin:12px 0 6px}
+.pf .lbl:first-child{margin-top:0}
+.pf .input,.pf .select,.pf .area{font-size:13.5px;padding:9px 12px;border-radius:12px;background:#fff}
+.pf .area{min-height:62px}
+.pf-foot{display:flex;align-items:center;gap:8px;margin-top:14px}
+.pf-out{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:12.5px;white-space:pre-wrap;line-height:1.6;max-height:160px;overflow:auto;display:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.pf-out.show{display:block}
 
 /* ==================== 响应式 ==================== */
 @media (max-width:720px){
@@ -520,6 +561,10 @@ input,textarea,select{font:inherit;color:inherit}
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg>
         通用设置
       </button>
+      <button class="set-tab" data-tab="plugins">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6h2.4A1.2 1.2 0 0 1 17 7.2v2.4h1.5a2.2 2.2 0 0 1 0 4.4H17v2.4a1.2 1.2 0 0 1-1.2 1.2h-2.4V19a2.2 2.2 0 0 1-4.4 0v-1.4H6.6A1.2 1.2 0 0 1 5.4 16.4V14H4a2.2 2.2 0 0 1 0-4.4h1.4V7.2A1.2 1.2 0 0 1 6.6 6H9z"/></svg>
+        插件
+      </button>
       <button class="set-tab" data-tab="data">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"/></svg>
         数据管理
@@ -527,6 +572,12 @@ input,textarea,select{font:inherit;color:inherit}
     </div>
     <div class="set-panes">
       <div class="pane active" data-pane="general">
+        <div class="field">
+          <label>AI 头像</label>
+          <div class="av-row" id="avRow"></div>
+          <input type="file" id="avFile" accept="image/*" style="display:none">
+          <div class="desc">选一个内置图标，或上传一张图片当头像（会压成 160×160 存在本机）。</div>
+        </div>
         <div class="field">
           <label>API Key</label>
           <div class="row">
@@ -575,6 +626,46 @@ input,textarea,select{font:inherit;color:inherit}
         </div>
       </div>
 
+      <div class="pane" data-pane="plugins">
+        <div class="data-row" style="border-bottom:0;padding-top:4px">
+          <div class="txt"><strong>自定义 HTTP 插件</strong><span>给模型一个能直接请求你接口的工具。URL 和请求体里用 {{input}} 表示模型传入的参数。</span></div>
+          <button class="btn primary" id="addPluginBtn">新增插件</button>
+        </div>
+        <div id="pluginList"></div>
+
+        <div class="pf" id="pluginForm">
+          <div class="f2">
+            <div>
+              <div class="lbl">名称</div>
+              <input class="input" id="pfName" placeholder="查天气" spellcheck="false">
+            </div>
+            <div>
+              <div class="lbl">方法</div>
+              <select class="select" id="pfMethod">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
+            </div>
+          </div>
+          <div class="lbl">说明（模型靠它判断什么时候调用）</div>
+          <input class="input" id="pfDesc" placeholder="输入城市名，返回当前天气" spellcheck="false">
+          <div class="lbl">URL</div>
+          <input class="input" id="pfUrl" placeholder="https://api.example.com/weather?city={{input}}" spellcheck="false" autocapitalize="off">
+          <div class="lbl">请求头（每行一个 Key: Value，可留空）</div>
+          <textarea class="area" id="pfHeaders" placeholder="Authorization: Bearer xxxxx" spellcheck="false" autocapitalize="off"></textarea>
+          <div class="lbl">请求体（POST 用，可含 {{input}}）</div>
+          <textarea class="area" id="pfBody" placeholder='{"city":"{{input}}"}' spellcheck="false" autocapitalize="off"></textarea>
+          <div class="pf-foot">
+            <button class="btn primary" id="pfSave">保存</button>
+            <button class="btn" id="pfTest">测试</button>
+            <button class="btn" id="pfCancel">取消</button>
+            <span class="grow"></span>
+            <button class="btn danger" id="pfDelete" style="display:none">删除</button>
+          </div>
+          <div class="pf-out" id="pfOut"></div>
+        </div>
+      </div>
+
       <div class="pane" data-pane="data">
         <div class="data-row">
           <div class="txt"><strong>导出所有对话</strong><span>包含全部会话与设置（不含 API Key 之外的敏感信息）。</span></div>
@@ -618,7 +709,7 @@ input,textarea,select{font:inherit;color:inherit}
 /* ================= 常量与状态 ================= */
 var STORE_KEY = "aicode.v2";
 var DEFAULT_SYSTEM = "你是一个严谨、务实的编程助手。回答尽量直接给可运行的代码，必要时给出关键说明；涉及取舍时先给结论再解释。";
-var TOOL_SYSTEM = "你可以使用工具操作用户的“仓库”（本机项目文件夹）并运行 JavaScript：需要写或改代码时，优先直接写入/编辑仓库文件，不要只在对话里贴代码；修改已有文件前先读取它。单次工具调用内容很长时，先 write_file 写骨架，再 append_file 分段追加。工具返回错误时根据信息修正后重试。任务完成后用简短的话说明做了什么，不要把已写入文件的完整代码再贴一遍。";
+var TOOL_SYSTEM = "你可以使用工具操作用户的“仓库”（本机项目文件夹）并运行 JavaScript：需要写或改代码时，优先直接写入/编辑仓库文件，不要只在对话里贴代码；修改已有文件前先读取它。单次工具调用内容很长时，先 write_file 写骨架，再 append_file 分段追加。工具返回错误时根据信息修正后重试。任务完成后用简短的话说明做了什么，不要把已写入文件的完整代码再贴一遍。另外你有 run_plugin 工具，可以调用用户配置的 HTTP 插件（真实网络请求）；需要外部数据或触发用户自己的服务时用它，不要凭空编造接口结果。";
 var SUGGESTIONS = [
   { icon:"code", text:"在仓库里写一个 index.html 的欢迎页" },
   { icon:"bug", text:"解释这段 Python 为什么报 KeyError" },
@@ -634,7 +725,9 @@ var defaults = {
   temperature: 1,
   system: "",
   stream: true,
-  tools: true
+  tools: true,
+  avatar: { type: "icon", value: "spark" },
+  plugins: []
 };
 
 var repoDockedBefore = null;
@@ -842,6 +935,18 @@ function mdRender(text){
   return html.join("\n");
 }
 
+/* ================= 头像 ================= */
+var AV_ICONS = {
+  spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 3.6l1.73 5.02a3 3 0 0 0 1.87 1.87L20.6 12.2l-5 1.73a3 3 0 0 0-1.87 1.87L12 20.8l-1.73-5a3 3 0 0 0-1.87-1.87l-5-1.73 5-1.73a3 3 0 0 0 1.87-1.87z"/></svg>',
+  ai: '<span class="av-txt">AI</span>',
+  d: '<span class="av-txt">D</span>'
+};
+function avatarHTML(){
+  var a = state.settings.avatar || { type:"icon", value:"spark" };
+  if(a.type === "image" && a.value) return '<img src="'+a.value+'" alt="">';
+  return AV_ICONS[a.value] || AV_ICONS.spark;
+}
+
 /* ================= 渲染 ================= */
 function renderConvList(){
   var box = $("#convList");
@@ -900,7 +1005,7 @@ function renderMessages(){
     } else {
       var av = document.createElement("div");
       av.className = "avatar";
-      av.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 3.6l1.73 5.02a3 3 0 0 0 1.87 1.87L20.6 12.2l-5 1.73a3 3 0 0 0-1.87 1.87L12 20.8l-1.73-5a3 3 0 0 0-1.87-1.87l-5-1.73 5-1.73a3 3 0 0 0 1.87-1.87z"/></svg>';
+      av.innerHTML = avatarHTML();
       wrap.appendChild(av);
       var body = document.createElement("div"); body.className = "body";
 
@@ -1069,7 +1174,11 @@ async function streamOne(conv, msg){
     stream: !!state.settings.stream
   };
   var useTools = state.settings.tools && nativeHost();
-  if(useTools) payload.tools=TOOLS;
+  var toolDefs = [];
+  if(useTools) toolDefs = TOOLS.slice();
+  var pt = pluginTool();
+  if(pt) toolDefs.push(pt);
+  if(toolDefs.length) payload.tools = toolDefs;
 
   var lastPaint=0;
   var paint=function(force){
@@ -1132,6 +1241,53 @@ async function streamOne(conv, msg){
   }
 }
 
+/* ================= 插件 ================= */
+function pluginList(){ if(!Array.isArray(state.settings.plugins)) state.settings.plugins = []; return state.settings.plugins; }
+function fillTpl(tpl, input){ return String(tpl==null?"":tpl).split("{{input}}").join(encodeURIComponent(input==null?"":String(input))); }
+function fillBody(tpl, input){ return String(tpl==null?"":tpl).split("{{input}}").join(input==null?"":String(input)); }
+function parseHeaders(txt){
+  var h = {};
+  String(txt||"").split("\n").forEach(function(line){
+    var i = line.indexOf(":");
+    if(i <= 0) return;
+    var k = line.slice(0,i).trim(), v = line.slice(i+1).trim();
+    if(k) h[k] = v;
+  });
+  return h;
+}
+function pluginRequest(pl, input){
+  return {
+    url: fillTpl(pl.url, input),
+    method: (pl.method||"GET").toUpperCase(),
+    headers: parseHeaders(pl.headers),
+    body: fillBody(pl.body, input),
+    timeout: Number(pl.timeout)||20
+  };
+}
+function pluginTool(){
+  var list = pluginList().filter(function(x){ return x.enabled!==false; });
+  if(!list.length) return null;
+  var desc = "调用用户配置的插件（真实网络请求）。可用插件：\n" +
+    list.map(function(x){ return "- " + x.name + "：" + (x.desc||"无说明"); }).join("\n") +
+    "\n需要外部数据或触发用户的服务时使用；input 会替换插件 URL/请求体里的 {{input}}。";
+  return { type:"function", function:{ name:"run_plugin", description: desc,
+    parameters:{ type:"object", properties:{
+      name:{ type:"string", enum:list.map(function(x){ return x.name; }) },
+      input:{ type:"string", description:"传给插件的参数" }
+    }, required:["name"] } } };
+}
+function runPlugin(name, input){
+  var pl = pluginList().filter(function(x){ return x.name===name; })[0];
+  if(!pl) return Promise.reject(new Error("没有这个插件：" + name));
+  var req = pluginRequest(pl, input);
+  return nativeOp("http", req).then(function(r){
+    var body = String(r.body||"");
+    var status = Number(r.status||0);
+    if(status >= 400) return "错误：HTTP " + status + "\n" + body.slice(0,2000);
+    return "HTTP " + status + "\n" + body.slice(0,8000);
+  });
+}
+
 /* ================= 工具执行 ================= */
 function execToolCall(call){
   var args={};
@@ -1166,6 +1322,8 @@ function execToolCall(call){
         if(r.deleted&&r.deleted.length) out.push("[删除] "+r.deleted.join(", "));
         return out.join("\n\n")||"运行完成，没有输出。";
       });
+    case "run_plugin":
+      return runPlugin(args.name, args.input || "");
     case "run_python":
       return Promise.resolve("错误：Python 运行环境未打包进本 App。");
     default:
@@ -1382,6 +1540,8 @@ function fillSettings(){
   $("#sSystem").value=s.system||"";
   $("#sStream").classList.toggle("on",!!s.stream);
   $("#sTools").classList.toggle("on",!!s.tools);
+  renderAvatarRow();
+  renderPlugins();
 }
 function readSettings(){
   var s=state.settings;
@@ -1425,6 +1585,131 @@ function importData(file){
     }catch(e){ toast("导入失败："+e.message); }
   };
   fr.readAsText(file);
+}
+
+/* ================= 头像与插件面板 ================= */
+function renderAvatarRow(){
+  var row = $("#avRow"); if(!row) return;
+  var a = state.settings.avatar || { type:"icon", value:"spark" };
+  row.innerHTML = "";
+  ["spark","ai","d"].forEach(function(k){
+    var b = document.createElement("button");
+    b.className = "av-opt" + (a.type==="icon" && a.value===k ? " sel" : "");
+    b.innerHTML = AV_ICONS[k];
+    b.onclick = function(){ state.settings.avatar = { type:"icon", value:k }; save(); renderAvatarRow(); renderMessages(); };
+    row.appendChild(b);
+  });
+  if(a.type==="image" && a.value){
+    var bi = document.createElement("button");
+    bi.className = "av-opt sel";
+    bi.innerHTML = '<img src="'+a.value+'" alt="">';
+    bi.onclick = function(){ $("#avFile").click(); };
+    row.appendChild(bi);
+  }
+  var up = document.createElement("button");
+  up.className = "av-upload";
+  up.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M5 19h14"/></svg>上传图片';
+  up.onclick = function(){ $("#avFile").click(); };
+  row.appendChild(up);
+  if(a.type==="image"){
+    var rs = document.createElement("button");
+    rs.className = "mini"; rs.textContent = "恢复默认";
+    rs.onclick = function(){ state.settings.avatar = { type:"icon", value:"spark" }; save(); renderAvatarRow(); renderMessages(); };
+    row.appendChild(rs);
+  }
+}
+function setAvatarFromFile(file){
+  if(!file) return;
+  var fr = new FileReader();
+  fr.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var size = 160, c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      var ctx = c.getContext("2d");
+      var scale = Math.max(size/img.width, size/img.height);
+      var w = img.width*scale, h = img.height*scale;
+      ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
+      state.settings.avatar = { type:"image", value: c.toDataURL("image/png") };
+      save(); renderAvatarRow(); renderMessages(); toast("头像已更新");
+    };
+    img.src = String(fr.result);
+  };
+  fr.readAsDataURL(file);
+}
+
+var editingPlugin = null;
+function renderPlugins(){
+  var box = $("#pluginList"); if(!box) return;
+  var list = pluginList();
+  box.innerHTML = "";
+  if(!list.length){
+    var e = document.createElement("div");
+    e.className = "plugin-empty";
+    e.textContent = "还没有插件。点右上角「新增插件」，填一个你常用的接口，模型就能在对话里直接调用它。";
+    box.appendChild(e); return;
+  }
+  list.forEach(function(pl, idx){
+    var row = document.createElement("div");
+    row.className = "plugin-row" + (pl.enabled===false ? " off" : "");
+    row.innerHTML = '<div class="p-txt"><div class="p-name"><span class="nm"></span><span class="p-tag"></span></div><div class="p-meta"></div></div>' +
+      '<div class="p-acts"><div class="switch' + (pl.enabled!==false ? " on" : "") + '" role="switch"></div>' +
+      '<button class="p-icon-btn" data-act="edit" title="编辑"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5l4 4-9 9H5.5v-4z"/></svg></button></div>';
+    $(".nm", row).textContent = pl.name;
+    $(".p-tag", row).textContent = (pl.method||"GET").toUpperCase();
+    $(".p-meta", row).textContent = (pl.desc ? pl.desc + " · " : "") + pl.url;
+    $(".switch", row).onclick = function(){ pl.enabled = pl.enabled===false; save(); renderPlugins(); };
+    $('[data-act="edit"]', row).onclick = function(){ openPluginForm(idx); };
+    box.appendChild(row);
+  });
+}
+function openPluginForm(idx){
+  editingPlugin = (typeof idx === "number") ? idx : null;
+  var pl = editingPlugin===null
+    ? { name:"", desc:"", method:"GET", url:"", headers:"", body:"" }
+    : pluginList()[editingPlugin];
+  $("#pfName").value = pl.name || "";
+  $("#pfMethod").value = pl.method || "GET";
+  $("#pfDesc").value = pl.desc || "";
+  $("#pfUrl").value = pl.url || "";
+  $("#pfHeaders").value = pl.headers || "";
+  $("#pfBody").value = pl.body || "";
+  $("#pfOut").classList.remove("show");
+  $("#pfDelete").style.display = editingPlugin===null ? "none" : "inline-flex";
+  $("#pluginForm").classList.add("show");
+  $("#pfName").focus();
+}
+function closePluginForm(){
+  $("#pluginForm").classList.remove("show");
+  $("#pfOut").classList.remove("show");
+  editingPlugin = null;
+}
+function readPluginForm(){
+  var name = $("#pfName").value.trim();
+  var url = $("#pfUrl").value.trim();
+  if(!name){ toast("先填插件名称"); return null; }
+  if(!/^https?:\/\//i.test(url)){ toast("URL 需要以 http(s) 开头"); return null; }
+  return { name:name, desc:$("#pfDesc").value.trim(), method:$("#pfMethod").value,
+           url:url, headers:$("#pfHeaders").value, body:$("#pfBody").value, timeout:20, enabled:true };
+}
+function savePluginFromForm(){
+  var pl = readPluginForm(); if(!pl) return;
+  if(editingPlugin === null){
+    if(pluginList().filter(function(x){ return x.name===pl.name; }).length){ toast("已有同名插件"); return; }
+    pluginList().push(pl);
+  } else {
+    pl.enabled = pluginList()[editingPlugin].enabled !== false;
+    pluginList()[editingPlugin] = pl;
+  }
+  save(); renderPlugins(); closePluginForm(); toast("插件已保存");
+}
+function testPluginFromForm(){
+  var pl = readPluginForm(); if(!pl) return;
+  var out = $("#pfOut"); out.classList.add("show"); out.textContent = "请求中…";
+  if(!nativeHost()){ out.textContent = "浏览器预览模式无法发起请求，装到 App 里可用。"; return; }
+  nativeOp("http", pluginRequest(pl, "test")).then(function(r){
+    out.textContent = "HTTP " + (r.status||0) + "\n" + String(r.body||"").slice(0,2000);
+  }).catch(function(e){ out.textContent = "错误：" + e.message; });
 }
 
 /* ================= 事件绑定 ================= */
@@ -1546,6 +1831,21 @@ function bind(){
   $("#toggleKey").addEventListener("click",function(){
     var el=$("#sApiKey"); var show=el.type==="password";
     el.type=show?"text":"password"; this.textContent=show?"隐藏":"显示";
+  });
+
+  $("#addPluginBtn").addEventListener("click",function(){ openPluginForm(null); });
+  $("#pfSave").addEventListener("click",savePluginFromForm);
+  $("#pfCancel").addEventListener("click",closePluginForm);
+  $("#pfTest").addEventListener("click",testPluginFromForm);
+  $("#pfDelete").addEventListener("click",function(){
+    if(editingPlugin===null) return;
+    var nm = pluginList()[editingPlugin].name;
+    if(!confirm("删除插件「"+nm+"」？")) return;
+    pluginList().splice(editingPlugin,1); save(); renderPlugins(); closePluginForm(); toast("已删除");
+  });
+  $("#avFile").addEventListener("change",function(){
+    if(this.files && this.files[0]) setAvatarFromFile(this.files[0]);
+    this.value = "";
   });
 
   $("#exportBtn").addEventListener("click",exportData);
