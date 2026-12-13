@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 env:
-  WEB_SRC_URL: "https://aka.doubaocdn.com/s/ERBG5iVyRm"
-  WEB_UI_TAG: "ds-ui-v3"
+  WEB_SRC_URL: "https://aka.doubaocdn.com/s/zwlIumEnWV"
+  WEB_UI_TAG: "ds-ui-v4"
 
 jobs:
   build:
