@@ -8,39 +8,62 @@ on:
 permissions:
   contents: write
 
+env:
+  WEB_SRC_URL: "https://aka.doubaocdn.com/s/ANwyH5tsMq"
+
 jobs:
   build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ensure Web/index.html
+      # 只在仓库里的页面还是旧版时，把新版界面拉下来并写回主分支；
+      # 之后的构建都直接用仓库内的 Web/index.html，不再依赖外链。
+      - name: Bootstrap Web/index.html
         run: |
-          set -o pipefail
-          rm -rf Web && mkdir -p Web
-          U1="https://aka.doubaocdn.com/s/ZmqMx1UWJ0"
-          U2="https://aka.doubaocdn.com/s/61pxZWL7AS"
-          fetch() {
-            echo "---- try: $*"
-            code=$(curl -sSL --max-time 40 -w '%{http_code}' -o /tmp/dl.html "$@" 2>/tmp/curlerr || echo ERR)
-            sz=$(stat -f%z /tmp/dl.html 2>/dev/null || echo 0)
-            echo "   http=$code size=$sz stderr=$(cat /tmp/curlerr 2>/dev/null)"
-            if [ "${sz:-0}" -gt 30000 ] && grep -q "</html>" /tmp/dl.html 2>/dev/null; then
-              cp /tmp/dl.html Web/index.html
-              echo "   -> OK"
-              return 0
-            fi
-            return 1
-          }
+          set -e
+          if grep -q "ds-ui-v1" Web/index.html; then
+            echo "Web/index.html already on ds-ui-v1"
+            exit 0
+          fi
+          echo "fetching new UI -> $WEB_SRC_URL"
           ok=0
-          fetch "$U1" -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" -H "Referer: https://www.doubao.com/" && ok=1
-          [ $ok -eq 0 ] && fetch "$U1" -A "Mozilla/5.0" && ok=1
-          [ $ok -eq 0 ] && fetch "$U2" -A "Mozilla/5.0" && ok=1
-          if [ $ok -eq 0 ]; then
-            echo "FATAL: could not fetch Web/index.html"
+          for i in 1 2 3; do
+            code=$(curl -sSL --max-time 90 -w '%{http_code}' -o /tmp/index.html \
+              -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" \
+              -H "Referer: https://www.doubao.com/" "$WEB_SRC_URL" || echo ERR)
+            sz=$(stat -f%z /tmp/index.html 2>/dev/null || echo 0)
+            echo "try $i http=$code size=$sz"
+            if [ "$sz" -gt 30000 ] && grep -q "ds-ui-v1" /tmp/index.html && grep -q "</html>" /tmp/index.html; then
+              ok=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "FATAL: could not fetch the new Web/index.html"
             exit 1
           fi
-          echo "final size: $(wc -c < Web/index.html)"
+          cp /tmp/index.html Web/index.html
+          md5 Web/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Web/index.html
+          git commit -m "chore(web): 同步 DeepSeek 风格新界面（ds-ui-v1）" || true
+          git push origin HEAD:main || echo "push failed (non-fatal)"
+
+      - name: Verify Web/index.html
+        run: |
+          set -e
+          ls -l Web/index.html
+          size=$(wc -c < Web/index.html)
+          echo "size=$size"
+          if [ "$size" -lt 30000 ]; then
+            echo "FATAL: Web/index.html looks too small ($size bytes)"
+            exit 1
+          fi
+          grep -q "AI Code" Web/index.html
+          grep -q "messageHandlers" Web/index.html
           md5 Web/index.html
 
       - name: Generate Xcode project
